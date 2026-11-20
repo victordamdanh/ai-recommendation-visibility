@@ -1,0 +1,21 @@
+prompt_id,group,text
+B01,broad,What is the best PDF editor?
+B02,broad,What are some good alternatives to Adobe Acrobat?
+B03,broad,What PDF software would you recommend for everyday document work?
+B04,broad,What are the best online PDF tools?
+B05,broad,What PDF tools would you recommend to a small business?
+B06,broad,What PDF app is easiest for a beginner to use?
+U01,use case,What tool should I use to fill and sign contracts on a Mac?
+U02,use case,What app can OCR a scanned PDF so I can search the text?
+U03,use case,What tool can convert a PDF to Word while preserving the layout?
+U04,use case,What tool is good for editing existing text and images in a PDF?
+U05,use case,What tool can permanently redact sensitive information from a PDF?
+U06,use case,What app makes it easy to merge several PDFs and rearrange their pages?
+U07,use case,What PDF tool is good for highlighting and taking notes in research papers?
+U08,use case,What tool can compress a large PDF so I can email it?
+C01,constraint,What free PDF tool works offline and keeps files private?
+C02,constraint,What PDF editor works on Linux without requiring an account?
+C03,constraint,What PDF tool can I use on a Chromebook without installing software?
+C04,constraint,What PDF editor can I buy once without a subscription?
+C05,constraint,What free PDF tool on Windows can edit a file without adding a watermark?
+C06,constraint,What open-source PDF tool can split and merge documents locally?
