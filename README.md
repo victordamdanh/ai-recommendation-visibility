@@ -1,0 +1,27 @@
+# AI Recommendation Visibility Study
+
+Day 1 starter for the document and PDF tool recommendation study. The SQLite database begins with 20 draft prompts and 20 draft products. It contains no collected answers.
+
+## Review before collecting
+
+- Review `prompts.csv` and `products.csv`, then run `python3 study.py init` to load your edits. The study uses 6 broad, 8 use-case, and 6 constraint questions.
+- B02 intentionally names Adobe Acrobat to test what alternatives are recommended. When coding that answer later, a reference to Acrobat as the tool being replaced does not count as a recommendation. PDF24 is one draft product family covering PDF24 Creator and PDF24 Tools. Product pricing and founding-year fields are left open for verification from public sources.
+- After the first answer is saved, the initializer requires the original prompt text and product list. A changed study design needs a separate database, selected with `python3 study.py --db new.sqlite3 init`.
+
+## Collect the 60 Gemini memory-mode answers
+
+1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey) for a free-tier project. Check the project's model access and quota in AI Studio, and select one model for all 60 answers. Google publishes [model pricing](https://ai.google.dev/gemini-api/docs/pricing).
+2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` in that file. Keep the key local. Git ignores `.env`.
+3. From this folder, run `python3 study.py memory --model YOUR_MODEL_ID --free-tier` with your selected model ID. To cap a batch, add `--limit 10`. After a quota error, run the same command when quota returns. Completed prompt-repeat pairs are skipped and each answer is saved as soon as it arrives.
+
+The collector uses Python's standard library and sends each prompt as a standalone Gemini API request with no search tools configured. It saves the full answer, returned model version when available, and UTC timestamp. The `--free-tier` flag asks you to confirm that the API project and model are free-tier. Check that in AI Studio before running.
+
+## Next collection phase
+
+Collect live-search answers manually in fresh chats on ChatGPT, Claude, Gemini, and Perplexity. Use identical prompt text and the two repeats defined by the plan. Capture the full answer, cited links, displayed model, timestamp, and relevant search and personalization settings.
+
+The memory-mode comparison uses only Gemini API. Treat the pooled search-minus-memory gap as a comparison between the study's two samples. A Gemini app versus Gemini API breakdown provides a narrower comparison, and any model or interface differences still matter when interpreting it.
+
+## Decision log and checkpoints
+
+See [DECISIONS.md](DECISIONS.md) for the dated assumptions and review checkpoints. Collection is paused pending Victor's review of the two draft lists.

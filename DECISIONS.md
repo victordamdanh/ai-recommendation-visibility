@@ -1,0 +1,25 @@
+# Study decisions
+
+## November 19, 2026
+
+### Workflow approved by Victor
+
+- Victor approves the prompts, product list, and mention rules. Once approved, those remain fixed.
+- Victor collects all live-search answers by hand. Study support receives pasted answers and preserves each full original text. Study support never opens, controls, or automates the four assistant apps.
+- Only the free Gemini API tier may be used for memory-mode collection. Each request starts with one prompt and has search disabled. API keys live in a local `.env` excluded from Git.
+- Pause now for approval of the draft prompts and products. Pause again after extracting the first 20 answers for Victor's hand check. Pause after producing metrics and charts so Victor can review them before any write-up.
+- Ask Victor when a decision or instruction is unclear. Record decisions and assumptions here with the date, and commit each completed step locally. Publishing and pushing to a public repository require Victor's explicit approval.
+
+### Draft choices awaiting approval
+
+- The proposed category is document and PDF tools, with a PDF-centered prompt set. The plan calls for 6 broad, 8 use-case, and 6 constraint prompts. The proposed product list covers desktop editors, web tools, and built-in or open-source options. Names outside the approved list can still be captured.
+- B02 explicitly names Adobe Acrobat to ask about alternatives. Under a proposed mention rule, a reference to the tool being replaced would count only if the answer also recommends it. Mention rules are pending Victor's approval.
+- PDF24 is one proposed product family covering PDF24 Creator and PDF24 Tools. Product names and publisher labels are draft values. Pricing models and founding years are left blank pending verification.
+- The planned memory batch runs each of the 20 prompts three times. The local collector orders requests by repeat and then prompt ID, uses one requested model ID for the batch, records the version returned where available, and stores timestamps in UTC. It stores cost as zero when operated on the free tier. Model selection and access are pending.
+- The memory and live-search samples differ in provider coverage and interface. For analysis review, the draft README proposes reporting the pooled comparison and a Gemini-only comparison. Any differences in model or interface are relevant to interpretation.
+- A separate SQLite database was used to simulate 60 successful answers and check that resuming skips saved answers. The study database contains zero collected answers.
+
+### Pending decisions
+
+- Victor's approval or edits for the exact 20 prompts and exact 20 products.
+- Approval of the mention rules before live-answer extraction. Candidate cases to resolve include repeated names, parent brands, incidental mentions, ties, and tools outside the fixed list.
