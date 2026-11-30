@@ -26,6 +26,10 @@ curl -sS --max-time 10 -o /dev/null -w 'HTTP %{http_code}\n' https://generativel
 
 A server response such as HTTP 401 or 403 confirms that DNS and HTTPS are working for this check. A “Could not resolve host” error means the environment running the command could not resolve the API hostname.
 
+## View saved answers
+
+From this folder, run `python3 study.py export > Study_Results.md` and open `Study_Results.md` in your editor. Rerun the command to refresh the snapshot as answers are saved. The export reads SQLite directly and includes each full answer with its prompt, model, repeat, and timestamp.
+
 ## Next collection phase
 
 Collect live-search answers manually in fresh chats on ChatGPT, Claude, Gemini, and Perplexity. Use identical prompt text and the two repeats defined by the plan. Capture the full answer, cited links, displayed model, timestamp, and relevant search and personalization settings.

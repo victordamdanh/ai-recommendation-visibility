@@ -179,11 +179,34 @@ def collect_memory(db, model, limit, delay):
             time.sleep(delay)
 
 
+def export_answers(db_path):
+    with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        answers = db.execute(
+            "SELECT r.prompt_id, p.text, r.repeat, r.provider, r.model_id, r.mode, "
+            "r.timestamp, r.raw_answer FROM run r JOIN prompt p USING (prompt_id) "
+            "ORDER BY r.run_id"
+        ).fetchall()
+    memory_count = sum(row[5] == "memory" for row in answers)
+    print("# AI Recommendation Visibility Study\n")
+    print(f"Gemini memory answers saved: **{memory_count} of 60**  ")
+    print(f"Live-search answers saved: **{len(answers) - memory_count} of 160**\n")
+    for prompt_id, question, repeat, provider, model, mode, timestamp, answer in answers:
+        longest_run = max(map(len, re.findall(r"`+", answer)), default=0)
+        fence = "`" * max(3, longest_run + 1)
+        print(f"## {prompt_id} · Repeat {repeat}\n")
+        print(f"**{question}**\n")
+        print(f"{provider} · {model} · {mode} · {timestamp}\n")
+        print(f"{fence}text")
+        print(answer, end="" if answer.endswith("\n") else "\n")
+        print(f"{fence}\n")
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Initialize the study or collect Gemini memory answers.")
+    parser = argparse.ArgumentParser(description="Initialize the study, collect Gemini answers, or view saved answers.")
     parser.add_argument("--db", type=Path, default=ROOT / "study.sqlite3")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init")
+    commands.add_parser("export", help="Print a Markdown view of saved answers.")
     memory = commands.add_parser("memory")
     memory.add_argument("--model", required=True)
     memory.add_argument("--limit", type=int, choices=range(1, 61), metavar="1–60", default=60)
@@ -193,6 +216,9 @@ def main():
                         help="Confirm the API project and selected model use the free tier.")
     args = parser.parse_args()
     try:
+        if args.command == "export":
+            export_answers(args.db)
+            return
         with closing(sqlite3.connect(args.db, timeout=100)) as db:
             db.execute("PRAGMA foreign_keys = ON")
             initialize(db)
