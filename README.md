@@ -16,7 +16,7 @@ Day 1 starter for the document and PDF tool recommendation study. The SQLite dat
 
 The collector uses Python's standard library and sends each prompt as a standalone Gemini API request with no search tools configured. It saves the full answer, returned model version when available, and UTC timestamp. The `--free-tier` flag asks you to confirm that the API project and model are free-tier. Check that in AI Studio before running.
 
-The collector retries transient HTTP errors such as 503 up to eight total attempts for the same prompt and model. If Gemini remains unavailable, run the same command later to resume. Use `--delay` to change the pause between saved answers from its 4.5-second default.
+The collector retries transient HTTP errors such as 503 up to eight total attempts for the same prompt and model. If Gemini remains unavailable, run the same command later to resume. Use `--delay` to change the pause between saved answers from its 30-second default.
 
 To check connectivity without a key or a study prompt, run:
 
@@ -28,7 +28,7 @@ A server response such as HTTP 401 or 403 confirms that DNS and HTTPS are workin
 
 ## View saved answers
 
-From this folder, run `python3 study.py export > Study_Results.md` and open `Study_Results.md` in your editor. Rerun the command to refresh the snapshot as answers are saved. The export reads SQLite directly and includes each full answer with its prompt, model, repeat, and timestamp.
+Open `Study_Results.md` next to `study.sqlite3`. The collector refreshes it when a run starts and after each answer is saved. It includes the full answer with its prompt, model, repeat, and timestamp. To refresh the file between runs without contacting Gemini, run `python3 study.py init`. Use `python3 study.py export` to print the same view.
 
 ## Next collection phase
 

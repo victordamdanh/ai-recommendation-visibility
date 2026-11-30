@@ -2,11 +2,12 @@ import argparse
 import csv
 import json
 import os
-import random
 import re
 import socket
 import sqlite3
 import ssl
+import sys
+import tempfile
 import time
 from collections import Counter
 from contextlib import closing
@@ -71,6 +72,15 @@ def read_api_key():
     return key
 
 
+def _extract_http_error_detail(error):
+    try:
+        body = error.read().decode("utf-8", errors="replace")
+        data = json.loads(body)
+        return data.get("error", {}).get("message", body[:200])
+    except Exception:
+        return ""
+
+
 def generate_answer(prompt, model, key, max_retries=8):
     payload = {"contents": [{"role": "user", "parts": [{"text": prompt}]}]}
     encoded_payload = json.dumps(payload).encode("utf-8")
@@ -86,25 +96,25 @@ def generate_answer(prompt, model, key, max_retries=8):
                 result = json.load(response)
             break
         except HTTPError as error:
-            status = error.code
-            retry_after = error.headers.get("Retry-After", "").strip() if error.headers else ""
-            error.close()
-            if status in RETRYABLE_HTTP_CODES and attempt < max_retries:
-                minimum_wait = int(retry_after) if re.fullmatch(r"[0-9]+", retry_after) else 0
-                if minimum_wait > 60:
-                    raise ValueError(f"Gemini returned HTTP {status}. Retry after {minimum_wait} seconds.") from None
-                wait = min(60.0, max(minimum_wait, 4.0 * (2 ** (attempt - 1))) + random.random())
-                print(f"Gemini HTTP {status}. Retrying in {wait:.1f}s "
-                      f"(attempt {attempt + 1}/{max_retries}).", flush=True)
+            detail = _extract_http_error_detail(error)
+            if error.code in RETRYABLE_HTTP_CODES and attempt < max_retries:
+                retry_after = error.headers.get("Retry-After") if error.headers else None
+                if retry_after and retry_after.isdigit():
+                    wait = float(retry_after) + 2.0
+                elif error.code == 429:
+                    wait = 65.0
+                else:
+                    wait = min(120.0, 5.0 * (2 ** (attempt - 1)))
+                print(
+                    f"Gemini HTTP {error.code} ({detail or 'rate/server limit'}). "
+                    f"Retrying in {wait:.1f}s (attempt {attempt + 1}/{max_retries}).",
+                    flush=True,
+                )
                 time.sleep(wait)
                 continue
-            if status == 503:
-                raise ValueError(f"Gemini is still unavailable (HTTP 503) after {attempt} attempts. "
-                                 "Re-run later to resume with the same model.") from None
-            if status == 429:
-                raise ValueError(f"Gemini returned HTTP 429 after {attempt} attempts. "
-                                 "Re-run after your free quota resets.") from None
-            raise ValueError(f"Gemini returned HTTP {status} for model '{model}'.") from None
+            if error.code == 429:
+                raise ValueError(f"Gemini returned HTTP 429 after {max_retries} attempts: {detail}") from None
+            raise ValueError(f"Gemini returned HTTP {error.code} for model '{model}': {detail}") from None
         except (URLError, TimeoutError) as error:
             reason = error.reason if isinstance(error, URLError) else error
             if isinstance(reason, socket.gaierror):
@@ -115,12 +125,12 @@ def generate_answer(prompt, model, key, max_retries=8):
                                  "Check Python's certificate configuration.") from None
             if attempt < max_retries:
                 wait = min(60.0, 3.0 * (2 ** (attempt - 1)))
-                print(f"Network/timeout drop ({reason}). Retrying in {wait:.0f}s (attempt {attempt}/{max_retries})...", flush=True)
+                print(f"Network/timeout drop ({reason}). Retrying in {wait:.1f}s (attempt {attempt + 1}/{max_retries}).", flush=True)
                 time.sleep(wait)
                 continue
             if isinstance(reason, TimeoutError):
-                raise ValueError("The Gemini API request timed out. Re-run to resume.") from None
-            raise ValueError("Could not reach the Gemini API over HTTPS. Re-run to resume.") from None
+                raise ValueError("The Gemini API request timed out after retries. Re-run to resume.") from None
+            raise ValueError(f"Could not reach the Gemini API over HTTPS ({reason}). Re-run to resume.") from None
 
     candidates = result.get("candidates", [])
     candidate = candidates[0] if candidates else {}
@@ -135,7 +145,7 @@ def generate_answer(prompt, model, key, max_retries=8):
     return answer, result.get("modelVersion") or model
 
 
-def collect_memory(db, model, limit, delay):
+def collect_memory(db, model, limit, delay, results_path):
     key = read_api_key()
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", model):
         raise ValueError("Supply a Gemini model ID without the models/ prefix.")
@@ -147,7 +157,7 @@ def collect_memory(db, model, limit, delay):
         if saved_model != model:
             raise ValueError(
                 f"Database is locked to requested_model='{saved_model}'. "
-                f"Resume with --model {saved_model}."
+                f"Resume with --model {saved_model} or reset memory_settings."
             )
 
     pending = db.execute(
@@ -160,14 +170,17 @@ def collect_memory(db, model, limit, delay):
     ).fetchall()
 
     for idx, (prompt_id, prompt, repeat) in enumerate(pending):
+        already_done = db.execute(
+            "SELECT 1 FROM run WHERE prompt_id = ? AND provider = 'Gemini' AND mode = 'memory' AND repeat = ?",
+            (prompt_id, repeat),
+        ).fetchone()
+        if already_done:
+            continue
+
+        answer, actual_model = generate_answer(prompt, model, key)
+
         with db:
             db.execute("BEGIN IMMEDIATE")
-            if db.execute(
-                "SELECT 1 FROM run WHERE prompt_id = ? AND provider = 'Gemini' AND mode = 'memory' AND repeat = ?",
-                (prompt_id, repeat),
-            ).fetchone():
-                continue
-            answer, actual_model = generate_answer(prompt, model, key)
             db.execute(
                 "INSERT INTO run (prompt_id, provider, model_id, mode, repeat, timestamp, raw_answer, cost) "
                 "VALUES (?, 'Gemini', ?, 'memory', ?, ?, ?, 0)",
@@ -175,34 +188,55 @@ def collect_memory(db, model, limit, delay):
             )
         print(f"[{idx + 1}/{len(pending)}] Saved {prompt_id} repeat {repeat} ({actual_model})", flush=True)
 
+        refresh_results(db, results_path)
+
         if delay > 0 and idx < len(pending) - 1:
             time.sleep(delay)
 
 
-def export_answers(db_path):
-    with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        answers = db.execute(
-            "SELECT r.prompt_id, p.text, r.repeat, r.provider, r.model_id, r.mode, "
-            "r.timestamp, r.raw_answer FROM run r JOIN prompt p USING (prompt_id) "
-            "ORDER BY r.run_id"
-        ).fetchall()
+def write_answers(db, output):
+    answers = db.execute(
+        "SELECT r.prompt_id, p.text, r.repeat, r.provider, r.model_id, r.mode, "
+        "r.timestamp, r.raw_answer FROM run r JOIN prompt p USING (prompt_id) "
+        "ORDER BY r.run_id"
+    ).fetchall()
     memory_count = sum(row[5] == "memory" for row in answers)
-    print("# AI Recommendation Visibility Study\n")
-    print(f"Gemini memory answers saved: **{memory_count} of 60**  ")
-    print(f"Live-search answers saved: **{len(answers) - memory_count} of 160**\n")
+    print("# AI Recommendation Visibility Study\n", file=output)
+    print(f"Gemini memory answers saved: **{memory_count} of 60**  ", file=output)
+    print(f"Live-search answers saved: **{len(answers) - memory_count} of 160**\n", file=output)
     for prompt_id, question, repeat, provider, model, mode, timestamp, answer in answers:
         longest_run = max(map(len, re.findall(r"`+", answer)), default=0)
         fence = "`" * max(3, longest_run + 1)
-        print(f"## {prompt_id} · Repeat {repeat}\n")
-        print(f"**{question}**\n")
-        print(f"{provider} · {model} · {mode} · {timestamp}\n")
-        print(f"{fence}text")
-        print(answer, end="" if answer.endswith("\n") else "\n")
-        print(f"{fence}\n")
+        print(f"## {prompt_id} · Repeat {repeat}\n", file=output)
+        print(f"**{question}**\n", file=output)
+        print(f"{provider} · {model} · {mode} · {timestamp}\n", file=output)
+        print(f"{fence}text", file=output)
+        print(answer, end="" if answer.endswith("\n") else "\n", file=output)
+        print(f"{fence}\n", file=output)
+
+
+
+def refresh_results(db, results_path):
+    try:
+        with db:
+            # Serialize refreshes so an older snapshot cannot replace a newer one.
+            db.execute("BEGIN IMMEDIATE")
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=results_path.parent, delete=False
+            ) as output:
+                temp_path = Path(output.name)
+                try:
+                    write_answers(db, output)
+                    output.close()
+                    temp_path.replace(results_path)
+                finally:
+                    temp_path.unlink(missing_ok=True)
+    except (OSError, sqlite3.Error) as error:
+        print(f"Could not refresh {results_path.name}: {error}", file=sys.stderr)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Initialize the study, collect Gemini answers, or view saved answers.")
+    parser = argparse.ArgumentParser(description="Initialize the study or collect Gemini memory answers.")
     parser.add_argument("--db", type=Path, default=ROOT / "study.sqlite3")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init")
@@ -210,20 +244,23 @@ def main():
     memory = commands.add_parser("memory")
     memory.add_argument("--model", required=True)
     memory.add_argument("--limit", type=int, choices=range(1, 61), metavar="1–60", default=60)
-    memory.add_argument("--delay", type=float, default=4.5,
-                        help="Seconds to pause between requests on the free tier (default: 4.5).")
+    memory.add_argument("--delay", type=float, default=30.0,
+                        help="Seconds to pause between requests on the free tier (default: 30.0).")
     memory.add_argument("--free-tier", action="store_true", required=True,
                         help="Confirm the API project and selected model use the free tier.")
     args = parser.parse_args()
     try:
         if args.command == "export":
-            export_answers(args.db)
+            with closing(sqlite3.connect(args.db.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                write_answers(db, sys.stdout)
             return
+        results_path = args.db.with_name(f"{args.db.stem.capitalize()}_Results.md")
         with closing(sqlite3.connect(args.db, timeout=100)) as db:
             db.execute("PRAGMA foreign_keys = ON")
             initialize(db)
+            refresh_results(db, results_path)
             if args.command == "memory":
-                collect_memory(db, args.model, args.limit, args.delay)
+                collect_memory(db, args.model, args.limit, args.delay, results_path)
                 print("Gemini memory answers saved:",
                       db.execute("SELECT count(*) FROM run WHERE mode = 'memory'").fetchone()[0],
                       "/ 60")

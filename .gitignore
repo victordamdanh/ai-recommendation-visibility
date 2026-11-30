@@ -1,4 +1,5 @@
 .env
+/Study_Results.md
 __pycache__/
 *.sqlite3-journal
 *.sqlite3-wal
