@@ -1,6 +1,12 @@
 # AI Recommendation Visibility Study
 
-Day 1 starter for the document and PDF tool recommendation study. The SQLite database begins with 20 draft prompts and 20 draft products. It contains no collected answers.
+## Status (November 30, 2026)
+
+Pilot complete: 5 prompts × 3 runs on Gemini, ChatGPT and Claude (45 answers). The answers named 12 distinct document tools. Only 4 of them (Adobe Acrobat, PDF-XChange Editor, PDFgear and Apple Preview) appeared across all three assistants, and the top recommendation for the same prompt sometimes changed between runs. A sample of the answers is in this repo; the full set will be added when collection finishes.
+
+## About the study
+
+This study compares how AI assistants recommend document and PDF tools when they answer from model memory and when they use live web search. The study design has 20 prompts and 20 products, stored in the SQLite database and the approved CSV files.
 
 ## Approved study inputs
 
