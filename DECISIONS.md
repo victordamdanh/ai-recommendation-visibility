@@ -31,3 +31,5 @@
 - The Gemini collector is ready, pending a local API key and the model ID for a verified free-tier Gemini API project. No API requests were made.
 
 - Victor supplied Google Cloud project number `867700228869` for Gemini. The collector can load a credential from the Git-ignored local `.env`. Local loading verifies the file format only. The project's billing tier and Gemini model ID are pending confirmation. No API requests were made.
+- Victor confirmed that the Gemini project is on the Free Tier and initially selected `gemini-3.8-flash`. He then approved switching to `gemini-4-hydrogen` if available for free. Google lists both models' standard text input and output as free on the Free Tier ([pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-hydrogen)). The switch was recorded before any answers were saved.
+- Both collection attempts stopped at an API connection error. A separate unauthenticated connection check failed to resolve the Gemini API hostname from the workspace. Zero answers are saved. Resume with `python3 study.py memory --model gemini-4-hydrogen --free-tier` when the API endpoint is reachable.
