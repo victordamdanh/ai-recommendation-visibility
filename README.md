@@ -12,9 +12,17 @@ Day 1 starter for the document and PDF tool recommendation study. The SQLite dat
 
 1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey) for a free-tier project. Check the project's model access and quota in AI Studio, and select one model for all 60 answers. Google publishes [model pricing](https://ai.google.dev/gemini-api/docs/pricing).
 2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` in that file. Keep the key local. Git ignores `.env`.
-3. From this folder, run `python3 study.py memory --model YOUR_MODEL_ID --free-tier` with your selected model ID. To cap a batch, add `--limit 10`. After a quota error, run the same command when quota returns. Completed prompt-repeat pairs are skipped and each answer is saved as soon as it arrives.
+3. From this folder, run `env -u GEMINI_API_KEY python3 study.py memory --model gemini-4-hydrogen --free-tier` to use the local `.env` and the selected model. To cap a batch, add `--limit 10`. After a quota error, run the same command when quota returns. Completed prompt-repeat pairs are skipped and each answer is saved as soon as it arrives.
 
 The collector uses Python's standard library and sends each prompt as a standalone Gemini API request with no search tools configured. It saves the full answer, returned model version when available, and UTC timestamp. The `--free-tier` flag asks you to confirm that the API project and model are free-tier. Check that in AI Studio before running.
+
+To check connectivity without a key or a study prompt, run:
+
+```bash
+curl -sS --max-time 10 -o /dev/null -w 'HTTP %{http_code}\n' https://generativelanguage.googleapis.com/v1beta/models
+```
+
+A server response such as HTTP 401 or 403 confirms that DNS and HTTPS are working for this check. A “Could not resolve host” error means the environment running the command could not resolve the API hostname.
 
 ## Next collection phase
 
@@ -24,4 +32,4 @@ The memory-mode comparison uses only Gemini API. Treat the pooled search-minus-m
 
 ## Decision log and checkpoints
 
-See [DECISIONS.md](DECISIONS.md) for the dated assumptions and review checkpoints. Victor approved the two lists on November 30, 2026. Keep the approved CSV files fixed. The memory run is pending a local API key and a model enabled on a free-tier API project.
+See [DECISIONS.md](DECISIONS.md) for the dated assumptions and review checkpoints. Victor approved the two lists on November 30, 2026. Keep the approved CSV files fixed.

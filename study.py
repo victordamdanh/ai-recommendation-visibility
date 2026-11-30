@@ -3,7 +3,9 @@ import csv
 import json
 import os
 import re
+import socket
 import sqlite3
+import ssl
 from collections import Counter
 from contextlib import closing
 from datetime import datetime, timezone
@@ -80,8 +82,17 @@ def generate_answer(prompt, model, key):
         if error.code == 429:
             raise ValueError("Gemini returned HTTP 429. Re-run after your free quota resets.") from None
         raise ValueError(f"Gemini returned HTTP {error.code}. Check your key and selected model.") from None
-    except (URLError, TimeoutError):
-        raise ValueError("The Gemini request did not complete. Re-run to resume.") from None
+    except (URLError, TimeoutError) as error:
+        reason = error.reason if isinstance(error, URLError) else error
+        if isinstance(reason, socket.gaierror):
+            raise ValueError("DNS lookup failed for generativelanguage.googleapis.com. "
+                             "Retry when the API hostname resolves.") from None
+        if isinstance(reason, ssl.SSLCertVerificationError):
+            raise ValueError("Python could not verify the Gemini API TLS certificate. "
+                             "Check Python's certificate configuration.") from None
+        if isinstance(reason, TimeoutError):
+            raise ValueError("The Gemini API request timed out. Re-run to resume.") from None
+        raise ValueError("Could not reach the Gemini API over HTTPS. Re-run to resume.") from None
 
     candidates = result.get("candidates", [])
     candidate = candidates[0] if candidates else {}
