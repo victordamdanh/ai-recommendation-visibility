@@ -2,9 +2,9 @@
 
 Day 1 starter for the document and PDF tool recommendation study. The SQLite database begins with 20 draft prompts and 20 draft products. It contains no collected answers.
 
-## Review before collecting
+## Approved study inputs
 
-- Review `prompts.csv` and `products.csv`, then run `python3 study.py init` to load your edits. The study uses 6 broad, 8 use-case, and 6 constraint questions.
+- The approved inputs are in `prompts.csv` and `products.csv`. The study uses 6 broad, 8 use-case, and 6 constraint questions.
 - B02 intentionally names Adobe Acrobat to test what alternatives are recommended. When coding that answer later, a reference to Acrobat as the tool being replaced does not count as a recommendation. PDF24 is one draft product family covering PDF24 Creator and PDF24 Tools. Product pricing and founding-year fields are left open for verification from public sources.
 - After the first answer is saved, the initializer requires the original prompt text and product list. A changed study design needs a separate database, selected with `python3 study.py --db new.sqlite3 init`.
 
@@ -24,4 +24,4 @@ The memory-mode comparison uses only Gemini API. Treat the pooled search-minus-m
 
 ## Decision log and checkpoints
 
-See [DECISIONS.md](DECISIONS.md) for the dated assumptions and review checkpoints. Collection is paused pending Victor's review of the two draft lists.
+See [DECISIONS.md](DECISIONS.md) for the dated assumptions and review checkpoints. Victor approved the two lists on November 30, 2026. Keep the approved CSV files fixed. The memory run is pending a local API key and a model enabled on a free-tier API project.

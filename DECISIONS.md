@@ -23,3 +23,9 @@
 
 - Victor's approval or edits for the exact 20 prompts and exact 20 products.
 - Approval of the mention rules before live-answer extraction. Candidate cases to resolve include repeated names, parent brands, incidental mentions, ties, and tools outside the fixed list.
+
+## November 30, 2026
+
+- Victor approved the 20 prompts and the 20 products as drafted in commit `62deee6`. This includes B02 asking for Adobe Acrobat alternatives and grouping PDF24 Creator and PDF24 Tools as PDF24. Keep the approved CSV content fixed for this study.
+- The approval applies to both lists. The mention rules are still awaiting separate approval.
+- The Gemini collector is ready, pending a local API key and the model ID for a verified free-tier Gemini API project. No API requests were made.
