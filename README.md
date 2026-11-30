@@ -32,6 +32,8 @@ Open `Study_Results.md` next to `study.sqlite3`. The collector refreshes it when
 
 ## Next collection phase
 
+The [live-search pilot records](Live_Search_Pilot.md) contain the five in-chat ChatGPT answers and Claude tries 1–5 with their collection notes.
+
 Collect live-search answers manually in fresh chats on ChatGPT, Claude, Gemini, and Perplexity. Use identical prompt text and the two repeats defined by the plan. Capture the full answer, cited links, displayed model, timestamp, and relevant search and personalization settings.
 
 The memory-mode comparison uses only Gemini API. Treat the pooled search-minus-memory gap as a comparison between the study's two samples. A Gemini app versus Gemini API breakdown provides a narrower comparison, and any model or interface differences still matter when interpreting it.
