@@ -29,3 +29,5 @@
 - Victor approved the 20 prompts and the 20 products as drafted in commit `62deee6`. This includes B02 asking for Adobe Acrobat alternatives and grouping PDF24 Creator and PDF24 Tools as PDF24. Keep the approved CSV content fixed for this study.
 - The approval applies to both lists. The mention rules are still awaiting separate approval.
 - The Gemini collector is ready, pending a local API key and the model ID for a verified free-tier Gemini API project. No API requests were made.
+
+- Victor supplied Google Cloud project number `867700228869` for Gemini. The collector can load a credential from the Git-ignored local `.env`. Local loading verifies the file format only. The project's billing tier and Gemini model ID are pending confirmation. No API requests were made.
