@@ -16,6 +16,8 @@ Day 1 starter for the document and PDF tool recommendation study. The SQLite dat
 
 The collector uses Python's standard library and sends each prompt as a standalone Gemini API request with no search tools configured. It saves the full answer, returned model version when available, and UTC timestamp. The `--free-tier` flag asks you to confirm that the API project and model are free-tier. Check that in AI Studio before running.
 
+The collector retries transient HTTP errors such as 503 up to eight total attempts for the same prompt and model. If Gemini remains unavailable, run the same command later to resume. Use `--delay` to change the pause between saved answers from its 4.5-second default.
+
 To check connectivity without a key or a study prompt, run:
 
 ```bash
